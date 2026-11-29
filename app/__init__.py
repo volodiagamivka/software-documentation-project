@@ -15,6 +15,11 @@ def create_app(config_class=Config):
     db.init_app(app)
     login_manager.init_app(app)
 
+    from app import models  # noqa: F401  реєстрація моделей у metadata
+
+    with app.app_context():
+        db.create_all()
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
