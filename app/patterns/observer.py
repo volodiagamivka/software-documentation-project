@@ -68,6 +68,9 @@ class EventBus(metaclass=SingletonMeta):
             if observer in bucket:
                 bucket.remove(observer)
 
+    def clear(self) -> None:
+        self._observers.clear()
+
     def publish(self, event: Event) -> None:
         for observer in self._observers.get(None, []) + self._observers.get(event.type, []):
             observer.update(event)

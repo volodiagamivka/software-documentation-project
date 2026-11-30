@@ -20,6 +20,9 @@ def create_app(config_class=Config):
     with app.app_context():
         db.create_all()
 
+    from app.events import init_event_bus
+    init_event_bus()
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
