@@ -34,4 +34,4 @@ def handle_http_error(exc):
     return jsonify(error=messages.get(exc.code, exc.description)), exc.code
 
 
-from app.api import auth  # noqa: E402,F401
+from app.api import auth, drivers, vehicles  # noqa: E402,F401
