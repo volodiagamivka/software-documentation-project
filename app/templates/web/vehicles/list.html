@@ -1,0 +1,35 @@
+{% extends "web/layout.html" %}
+{% block title %}Автомобілі{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Автомобілі</h1>
+  <a class="btn btn-primary" href="{{ url_for('web.vehicle_create') }}"><i class="bi bi-plus-lg"></i> Додати</a>
+</div>
+<form class="filters row g-2 mb-3">
+  <div class="col-auto"><input class="form-control" name="q" value="{{ request.args.q or '' }}" placeholder="Марка, модель, номер, VIN"></div>
+  <div class="col-auto"><select class="form-select" name="type"><option value="">Усі типи</option>
+    {% for k, v in VEHICLE_TYPE_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.type == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><select class="form-select" name="status"><option value="">Усі стани</option>
+    {% for k, v in VEHICLE_STATUS_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.status == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Знайти</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0">
+  <thead><tr><th>Автомобіль</th><th>Тип</th><th>Рік</th><th>Номер</th><th>Пробіг</th><th>Стан</th><th>ТО</th><th>Страховка до</th></tr></thead>
+  <tbody>
+  {% for v in vehicles %}{% set f = forecasts[v.id] %}
+    <tr>
+      <td><a href="{{ url_for('web.vehicle_detail', vehicle_id=v.id) }}" class="fw-semibold">{{ v.make }} {{ v.model }}</a><div class="small text-muted">{{ v.vin }}</div></td>
+      <td>{{ VEHICLE_TYPE_LABELS[v.vehicle_type] }}</td>
+      <td>{{ v.year }}</td>
+      <td><span class="badge text-bg-light border">{{ v.plate_number }}</span></td>
+      <td>{{ v.mileage|num }} км</td>
+      <td><span class="badge bg-{{ STATUS_BADGES[v.status] }}">{{ VEHICLE_STATUS_LABELS[v.status] }}</span></td>
+      <td>{% if v.status == 'decommissioned' %}—{% elif f.is_overdue %}<span class="text-danger small">{{ f.reason }}</span>{% elif f.is_due %}<span class="text-warning small">{{ f.reason }}</span>{% else %}<span class="text-muted small">OK</span>{% endif %}</td>
+      <td>{% set exp = v.insurance_expiry %}{% set dl = exp|days_left %}
+        {% if not exp %}<span class="text-danger small">немає</span>{% else %}<span class="{{ 'text-danger' if dl < 0 else ('text-warning' if dl <= 14) }}">{{ exp|d }}</span>{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="text-center text-muted py-4">Автомобілів не знайдено</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

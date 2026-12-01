@@ -1,0 +1,33 @@
+{% extends "web/layout.html" %}
+{% block title %}{{ 'Редагування' if vehicle else 'Новий автомобіль' }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Редагування: ' ~ vehicle.title if vehicle else 'Новий автомобіль' }}</h1>
+<div class="card"><div class="card-body">
+<form method="post" class="row g-3">
+  {% if not vehicle %}
+  <div class="col-md-3"><label class="form-label">Тип транспорту</label>
+    <select class="form-select" name="vehicle_type" id="vehicle_type">
+      {% for k, v in VEHICLE_TYPE_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if form.get('vehicle_type') == k }}>{{ v }}</option>{% endfor %}
+    </select>
+    <div class="form-text">Від типу залежить потрібна категорія прав (B / C / D)</div></div>
+  {% endif %}
+  <div class="col-md-3"><label class="form-label">Марка</label><input class="form-control" name="make" value="{{ form.get('make', '') }}" required></div>
+  <div class="col-md-3"><label class="form-label">Модель</label><input class="form-control" name="model" value="{{ form.get('model', '') }}" required></div>
+  {% if not vehicle %}
+  <div class="col-md-3"><label class="form-label">Рік випуску</label><input class="form-control" type="number" name="year" min="1980" max="{{ today.year + 1 }}" value="{{ form.get('year', '') }}" required></div>
+  <div class="col-md-4"><label class="form-label">VIN</label><input class="form-control text-uppercase" name="vin" minlength="17" maxlength="17" value="{{ form.get('vin', '') }}" required></div>
+  {% endif %}
+  <div class="col-md-3"><label class="form-label">Держномер</label><input class="form-control text-uppercase" name="plate_number" value="{{ form.get('plate_number', '') }}" required></div>
+  <div class="col-md-3"><label class="form-label">Пальне</label>
+    <select class="form-select" name="fuel_type">{% for k, v in FUEL_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if form.get('fuel_type') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Пробіг, км</label><input class="form-control" type="number" min="0" name="mileage" value="{{ form.get('mileage', 0) }}"></div>
+  <div class="col-md-2"><label class="form-label">Місць</label><input class="form-control" type="number" min="1" name="seats" value="{{ form.get('seats') or '' }}"></div>
+  <div class="col-md-2"><label class="form-label">Вантажопідйомність, кг</label><input class="form-control" type="number" min="0" name="payload_kg" value="{{ form.get('payload_kg') or '' }}"></div>
+  <div class="col-md-6"><label class="form-label">Технічний стан</label><input class="form-control" name="technical_condition" value="{{ form.get('technical_condition') or 'Справний' }}"></div>
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-primary">Зберегти</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('web.vehicle_detail', vehicle_id=vehicle.id) if vehicle else url_for('web.vehicles') }}">Скасувати</a>
+  </div>
+</form>
+</div></div>
+{% endblock %}

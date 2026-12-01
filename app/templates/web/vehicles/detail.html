@@ -1,0 +1,60 @@
+{% extends "web/layout.html" %}
+{% block title %}{{ vehicle.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ vehicle.make }} {{ vehicle.model }} <span class="badge text-bg-light border fs-6">{{ vehicle.plate_number }}</span></h1>
+    <span class="badge bg-{{ STATUS_BADGES[vehicle.status] }}">{{ VEHICLE_STATUS_LABELS[vehicle.status] }}</span>
+    <span class="text-muted ms-2">{{ VEHICLE_TYPE_LABELS[vehicle.vehicle_type] }} · {{ vehicle.year }} р. · категорія {{ vehicle.required_license }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('web.vehicle_edit', vehicle_id=vehicle.id) }}"><i class="bi bi-pencil"></i> Редагувати</a>
+    {% if current_user.is_admin and vehicle.status in ('available', 'in_maintenance') %}
+    <form method="post" action="{{ url_for('web.vehicle_decommission', vehicle_id=vehicle.id) }}" onsubmit="return confirm('Списати автомобіль?')">
+      <button class="btn btn-outline-danger"><i class="bi bi-archive"></i> Списати</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header fw-semibold">Характеристики</div>
+    <dl class="row card-body mb-0 small">
+      <dt class="col-6">VIN</dt><dd class="col-6">{{ vehicle.vin }}</dd>
+      <dt class="col-6">Пробіг</dt><dd class="col-6">{{ vehicle.mileage|num }} км</dd>
+      <dt class="col-6">Пальне</dt><dd class="col-6">{{ FUEL_LABELS.get(vehicle.fuel_type, vehicle.fuel_type) }}</dd>
+      <dt class="col-6">Місць</dt><dd class="col-6">{{ vehicle.seats or '—' }}</dd>
+      <dt class="col-6">Вантажопідйомність</dt><dd class="col-6">{{ (vehicle.payload_kg|num ~ ' кг') if vehicle.payload_kg else '—' }}</dd>
+      <dt class="col-6">Технічний стан</dt><dd class="col-6">{{ vehicle.technical_condition or '—' }}</dd>
+    </dl></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header fw-semibold">Технічне обслуговування</div>
+    <dl class="row card-body mb-0 small">
+      <dt class="col-6">Останнє ТО</dt><dd class="col-6">{{ vehicle.last_service_date|d }} ({{ vehicle.last_service_mileage|num }} км)</dd>
+      <dt class="col-6">Наступне за пробігом</dt><dd class="col-6">{{ (forecast.due_mileage|num ~ ' км') if forecast.due_mileage else '—' }}</dd>
+      <dt class="col-6">Наступне за датою</dt><dd class="col-6">{{ forecast.due_date|d }}</dd>
+      <dt class="col-6">Статус</dt><dd class="col-6"><span class="badge bg-{{ 'danger' if forecast.is_overdue else ('warning text-dark' if forecast.is_due else 'success') }}">{{ forecast.reason }}</span></dd>
+    </dl></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header fw-semibold">Страхування</div>
+    <ul class="list-group list-group-flush small">
+      {% for p in policies %}<li class="list-group-item d-flex justify-content-between"><span>{{ p.company }} · {{ p.policy_number }}</span><span class="{{ 'text-danger' if p.end_date < today }}">{{ p.start_date|d }} – {{ p.end_date|d }}</span></li>
+      {% else %}<li class="list-group-item text-danger">Немає страхового полісу</li>{% endfor %}
+    </ul></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-6"><div class="card"><div class="card-header fw-semibold">Останні поїздки</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Виїзд</th><th>Водій</th><th>Маршрут</th><th>Км</th><th>Статус</th></tr></thead><tbody>
+    {% for t in trips %}<tr><td>{{ t.departure_at|d }}</td><td>{{ t.driver.full_name }}</td><td>{{ t.route }}</td><td>{{ t.distance or '—' }}</td>
+      <td><span class="badge bg-{{ STATUS_BADGES[t.status] }}">{{ TRIP_STATUS_LABELS[t.status] }}</span></td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted">Поїздок ще не було</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-xl-6"><div class="card mb-3"><div class="card-header fw-semibold">Історія ТО</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Дата</th><th>Вид</th><th>Вартість</th><th>Статус</th></tr></thead><tbody>
+    {% for m in maintenance %}<tr><td>{{ (m.completed_date or m.planned_date)|d }}</td><td>{{ m.service_type }}</td><td>{{ m.cost|money }}</td>
+      <td><span class="badge bg-{{ STATUS_BADGES[m.status] }}">{{ MAINTENANCE_STATUS_LABELS[m.status] }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">Записів немає</td></tr>{% endfor %}
+    </tbody></table></div></div>
+    <div class="card"><div class="card-header fw-semibold">Останні витрати</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Дата</th><th>Категорія</th><th>Сума</th><th>Опис</th></tr></thead><tbody>
+    {% for e in expenses %}<tr><td>{{ e.date|d }}</td><td>{{ EXPENSE_LABELS[e.category] }}</td><td>{{ e.amount|money }}</td><td class="small">{{ e.description or '' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">Витрат немає</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+{% endblock %}
