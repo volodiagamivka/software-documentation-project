@@ -1,0 +1,59 @@
+{% extends "web/layout.html" %}
+{% block title %}Поїздки{% endblock %}
+{% block content %}
+{% set is_driver = current_user.role == 'driver' %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ 'Мої поїздки' if is_driver else 'Поїздки' }}</h1>
+  {% if not is_driver %}<button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#planForm"><i class="bi bi-plus-lg"></i> Запланувати</button>{% endif %}
+</div>
+{% if not is_driver %}
+<div class="collapse mb-3" id="planForm"><div class="card"><div class="card-body">
+  <p class="small text-muted mb-3"><i class="bi bi-shield-check"></i> Перед створенням система перевіряє допуск: стан авто, страховку, ТО, посвідчення, категорію, медогляд водія та його зайнятість.</p>
+  <form method="post" action="{{ url_for('web.trip_plan') }}" class="row g-3">
+    <div class="col-md-3"><label class="form-label">Автомобіль</label><select class="form-select" name="vehicle_id" required>
+      <option value="">—</option>{% for v in available_vehicles %}<option value="{{ v.id }}">{{ v.title }} · кат. {{ v.required_license }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Водій</label><select class="form-select" name="driver_id" required>
+      <option value="">—</option>{% for d in active_drivers %}<option value="{{ d.id }}">{{ d.full_name }} · {{ d.license_categories }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Виїзд</label><input class="form-control" type="datetime-local" name="departure_at"></div>
+    <div class="col-md-4"><label class="form-label">Маршрут</label><input class="form-control" name="route" placeholder="Львів – Київ" required></div>
+    <div class="col-md-8"><label class="form-label">Мета поїздки</label><input class="form-control" name="purpose" placeholder="Доставка, відрядження..."></div>
+    <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary w-100">Перевірити допуск і запланувати</button></div>
+  </form>
+</div></div></div>
+<form class="filters row g-2 mb-3">
+  <div class="col-auto"><select class="form-select" name="vehicle_id"><option value="">Усі авто</option>{% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if request.args.vehicle_id == v.id|string }}>{{ v.title }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><select class="form-select" name="driver_id"><option value="">Усі водії</option>{% for d in drivers %}<option value="{{ d.id }}" {{ 'selected' if request.args.driver_id == d.id|string }}>{{ d.full_name }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><select class="form-select" name="status"><option value="">Усі статуси</option>{% for k, v in TRIP_STATUS_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.status == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><input class="form-control" type="date" name="from" value="{{ request.args.get('from', '') }}"></div>
+  <div class="col-auto"><input class="form-control" type="date" name="to" value="{{ request.args.to or '' }}"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Фільтрувати</button></div>
+</form>
+{% endif %}
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0">
+  <thead><tr><th>#</th><th>Виїзд</th><th>Повернення</th><th>Автомобіль</th>{% if not is_driver %}<th>Водій</th>{% endif %}<th>Маршрут</th><th>Пробіг</th><th>Статус</th><th></th></tr></thead>
+  <tbody>
+  {% for t in trips %}
+  <tr>
+    <td class="text-muted">{{ t.id }}</td>
+    <td>{{ t.departure_at|d }}</td><td>{{ t.return_at|d }}</td>
+    <td>{{ t.vehicle.title }}</td>
+    {% if not is_driver %}<td>{{ t.driver.full_name }}</td>{% endif %}
+    <td>{{ t.route }}{% if t.purpose %}<div class="small text-muted">{{ t.purpose }}</div>{% endif %}</td>
+    <td>{% if t.status == 'completed' %}{{ t.distance|num }} км{% elif t.start_mileage %}старт {{ t.start_mileage|num }}{% else %}—{% endif %}</td>
+    <td><span class="badge bg-{{ STATUS_BADGES[t.status] }}">{{ TRIP_STATUS_LABELS[t.status] }}</span></td>
+    <td class="text-end text-nowrap">
+      {% if t.status == 'planned' %}
+        <form class="d-inline" method="post" action="{{ url_for('web.trip_start', trip_id=t.id) }}"><button class="btn btn-sm btn-success">Почати</button></form>
+        {% if not is_driver %}<form class="d-inline" method="post" action="{{ url_for('web.trip_cancel', trip_id=t.id) }}"><button class="btn btn-sm btn-outline-secondary">Скасувати</button></form>{% endif %}
+      {% elif t.status == 'in_progress' %}
+        <form class="d-inline-flex gap-1" method="post" action="{{ url_for('web.trip_complete', trip_id=t.id) }}">
+          <input class="form-control form-control-sm" style="width:120px" type="number" name="end_mileage" min="{{ t.start_mileage }}" placeholder="Пробіг, км" required>
+          <button class="btn btn-sm btn-primary">Завершити</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="text-center text-muted py-4">Поїздок не знайдено</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}
