@@ -1,0 +1,47 @@
+{% extends "web/layout.html" %}
+{% block title %}Огляд{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Огляд автопарку</h1>
+<div class="row g-3 mb-4">
+  {% set s = stats.vehicles_by_status %}
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="card-body">
+    <div class="text-muted small">Автомобілів</div><div class="fs-3 fw-semibold">{{ stats.vehicles_total }}</div>
+    <div class="small"><span class="text-success">{{ s.available }} доступні</span> · <span class="text-primary">{{ s.in_use }} у рейсі</span> · <span class="text-warning">{{ s.in_maintenance }} на ТО</span></div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="card-body">
+    <div class="text-muted small">Активних водіїв</div><div class="fs-3 fw-semibold">{{ stats.drivers_active }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="card-body">
+    <div class="text-muted small">Поїздки</div><div class="fs-3 fw-semibold">{{ stats.trips_in_progress }}</div>
+    <div class="small text-muted">триває · {{ stats.trips_planned }} заплановано</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="card-body">
+    <div class="text-muted small">Витрати цього місяця</div><div class="fs-3 fw-semibold">{{ stats.month_costs_total|money }}</div>
+    <div class="small text-muted">{% for k, v in stats.month_costs.items() %}{{ EXPENSE_LABELS[k] }}: {{ v|money }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+  </div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header fw-semibold"><i class="bi bi-wrench-adjustable"></i> Потребують ТО</div>
+      <ul class="list-group list-group-flush">
+        {% for item in stats.maintenance_due %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <a href="{{ url_for('web.vehicle_detail', vehicle_id=item.vehicle_id) if has_endpoint('web.vehicle_detail') else '#' }}">{{ item.vehicle }}</a>
+          <span class="badge bg-{{ 'danger' if item.overdue else 'warning text-dark' }}">{{ item.reason }}</span>
+        </li>
+        {% else %}<li class="list-group-item text-muted">Усі автомобілі обслуговані вчасно</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header fw-semibold"><i class="bi bi-bell"></i> Сповіщення</div>
+      <div class="card-body">
+        <p class="mb-2">Непрочитаних: <strong>{{ stats.unread_notifications }}</strong></p>
+        {% if has_endpoint('web.notifications') %}
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('web.notifications') }}">Переглянути</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block nav_items %}
+  {% set ep = request.endpoint or '' %}
+  {% macro item(endpoint, label, prefix, ep) %}
+    {% if has_endpoint(endpoint) %}
+    <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith(prefix) }}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+    {% endif %}
+  {% endmacro %}
+  {% if current_user.role != 'driver' %}
+    {{ item('web.vehicles', 'Автомобілі', 'web.vehicle', ep) }}
+    {{ item('web.drivers', 'Водії', 'web.driver', ep) }}
+  {% endif %}
+  {{ item('web.trips', 'Поїздки', 'web.trip', ep) }}
+  {% if current_user.role != 'driver' %}
+    {{ item('web.maintenance', 'ТО', 'web.maintenance', ep) }}
+    {{ item('web.expenses', 'Витрати', 'web.expense', ep) }}
+    {{ item('web.reports', 'Звіти', 'web.report', ep) }}
+  {% endif %}
+  {% if current_user.is_admin %}{{ item('admin.index', 'Адмін-панель', 'admin.', ep) }}{% endif %}
+{% endblock %}
+{% block nav_right %}
+  {% if has_endpoint('web.notifications') %}
+  <li class="nav-item"><a class="nav-link position-relative" href="{{ url_for('web.notifications') }}"><i class="bi bi-bell"></i>
+    {% if unread_notifications %}<span class="badge rounded-pill bg-danger">{{ unread_notifications }}</span>{% endif %}</a></li>
+  {% endif %}
+{% endblock %}

@@ -24,17 +24,20 @@ def create_app(config_class=Config):
     init_event_bus()
 
     from app.api import api_bp
+    from app.web import filters, web_bp
     app.register_blueprint(api_bp)
+    app.register_blueprint(web_bp)
+    filters.register(app)
 
     @login_manager.unauthorized_handler
     def unauthorized():
         from flask import abort, redirect, request, url_for
         from app.auth import is_api_request
-        if is_api_request() or "web.login" not in app.view_functions:
+        if is_api_request():
             abort(401)
         return redirect(url_for("web.login", next=request.path))
 
-    @app.get("/health")
+    @app.get("/api/health")
     def health():
         return {"status": "ok"}
 
