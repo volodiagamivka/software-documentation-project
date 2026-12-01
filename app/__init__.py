@@ -29,6 +29,9 @@ def create_app(config_class=Config):
     app.register_blueprint(web_bp)
     filters.register(app)
 
+    from app import seed
+    seed.register(app)
+
     @login_manager.unauthorized_handler
     def unauthorized():
         from flask import abort, redirect, request, url_for
