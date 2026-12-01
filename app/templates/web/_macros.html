@@ -1,0 +1,7 @@
+{% macro expiry(value, warn_days=14) -%}
+  {%- set dl = value|days_left -%}
+  {%- if value is none -%}<span class="text-muted">—</span>
+  {%- elif dl < 0 -%}<span class="badge bg-danger">{{ value|d }} · прострочено</span>
+  {%- elif dl <= warn_days -%}<span class="badge bg-warning text-dark">{{ value|d }} · {{ dl }} дн.</span>
+  {%- else -%}<span>{{ value|d }}</span>{%- endif -%}
+{%- endmacro %}

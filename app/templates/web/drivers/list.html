@@ -1,0 +1,31 @@
+{% extends "web/layout.html" %}
+{% from "web/_macros.html" import expiry %}
+{% block title %}Водії{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Водії</h1>
+  <a class="btn btn-primary" href="{{ url_for('web.driver_create') }}"><i class="bi bi-plus-lg"></i> Додати</a>
+</div>
+<form class="filters row g-2 mb-3">
+  <div class="col-auto"><input class="form-control" name="q" value="{{ request.args.q or '' }}" placeholder="ПІБ"></div>
+  <div class="col-auto form-check mt-2 ms-2"><input class="form-check-input" type="checkbox" name="active" value="1" id="act" {{ 'checked' if request.args.active }}><label class="form-check-label" for="act">Лише активні</label></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Знайти</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0">
+  <thead><tr><th>ПІБ</th><th>Телефон</th><th>Посвідчення</th><th>Категорії</th><th>Стаж</th><th>Посвідчення до</th><th>Медогляд до</th><th>Статус</th></tr></thead>
+  <tbody>
+  {% for d in drivers %}
+    <tr class="{{ 'text-muted' if not d.is_active }}">
+      <td><a class="fw-semibold" href="{{ url_for('web.driver_detail', driver_id=d.id) }}">{{ d.full_name }}</a></td>
+      <td>{{ d.phone or '—' }}</td><td>{{ d.license_number }}</td>
+      <td>{% for c in d.categories|sort %}<span class="badge text-bg-light border me-1">{{ c }}</span>{% endfor %}</td>
+      <td>{{ d.experience_years }} р.</td>
+      <td>{{ expiry(d.license_expiry, 30) }}</td>
+      <td>{{ expiry(d.medical_check_expiry) }}</td>
+      <td>{% if d.is_active %}<span class="badge bg-success">Активний</span>{% else %}<span class="badge bg-secondary">Неактивний</span>{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="text-center text-muted py-4">Водіїв не знайдено</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "web/layout.html" %}
+{% block title %}{{ 'Редагування водія' if driver else 'Новий водій' }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Редагування: ' ~ driver.full_name if driver else 'Новий водій' }}</h1>
+{% set cats = (form.get('license_categories') or '').split(',') %}
+<div class="card"><div class="card-body">
+<form method="post" class="row g-3">
+  <div class="col-md-5"><label class="form-label">ПІБ</label><input class="form-control" name="full_name" value="{{ form.get('full_name', '') }}" required></div>
+  <div class="col-md-3"><label class="form-label">Телефон</label><input class="form-control" name="phone" value="{{ form.get('phone') or '' }}" placeholder="+380..."></div>
+  <div class="col-md-2"><label class="form-label">Стаж, років</label><input class="form-control" type="number" min="0" name="experience_years" value="{{ form.get('experience_years', 0) }}"></div>
+  <div class="col-md-3"><label class="form-label">Номер посвідчення</label><input class="form-control text-uppercase" name="license_number" value="{{ form.get('license_number', '') }}" required></div>
+  <div class="col-md-3"><label class="form-label">Посвідчення дійсне до</label><input class="form-control" type="date" name="license_expiry" value="{{ form.get('license_expiry') or '' }}" required></div>
+  <div class="col-md-3"><label class="form-label">Медогляд дійсний до</label><input class="form-control" type="date" name="medical_check_expiry" value="{{ form.get('medical_check_expiry') or '' }}" required></div>
+  <div class="col-md-12"><label class="form-label d-block">Категорії</label>
+    {% for c in ['A','B','C','D','BE','CE','DE'] %}
+    <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="license_categories" value="{{ c }}" id="cat{{ c }}" {{ 'checked' if c in cats }}><label class="form-check-label" for="cat{{ c }}">{{ c }}</label></div>
+    {% endfor %}</div>
+  <div class="col-12 form-check ms-1"><input class="form-check-input" type="checkbox" name="is_active" id="is_active" {{ 'checked' if form.get('is_active') }}><label class="form-check-label" for="is_active">Активний (може отримувати автомобілі)</label></div>
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-primary">Зберегти</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('web.driver_detail', driver_id=driver.id) if driver else url_for('web.drivers') }}">Скасувати</a>
+  </div>
+</form></div></div>
+{% endblock %}
