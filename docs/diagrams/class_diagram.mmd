@@ -1,0 +1,284 @@
+classDiagram
+  direction LR
+  %% ---------- Facade ----------
+  class FleetFacade {
+    <<Facade>>
+    +settings: SettingsService
+    +vehicles: VehicleService
+    +drivers: DriverService
+    +trips: TripService
+    +maintenance: MaintenanceService
+    +expenses: ExpenseService
+    +notifications: NotificationService
+    +reports: ReportService
+    +users: UserService
+    +dashboard(today) dict
+  }
+  %% ---------- Services ----------
+  class VehicleService {
+    +create(data) Vehicle
+    +start_trip(vehicle)
+    +finish_trip(vehicle, km)
+    +send_to_maintenance(vehicle)
+    +decommission(id)
+  }
+  class TripService {
+    +check_admission(vehicle, driver, when)
+    +plan(data) Trip
+    +start(id) Trip
+    +complete(id, end_mileage) Trip
+    +cancel(id) Trip
+  }
+  class MaintenanceService {
+    +forecast(vehicle) ServiceForecast
+    +plan(data) MaintenanceRecord
+    +start(id)
+    +complete(id, data)
+  }
+  class ExpenseService {
+    +add(data) Expense
+    +add_policy(data) InsurancePolicy
+  }
+  class NotificationService {
+    +run_checks(today) int
+    +mark_read(id, driver_id)
+  }
+  class ReportService {
+    +generate(code, from, to) Report
+    +export(code, fmt) ExportResult
+  }
+  class SettingsService {
+    +get(key)
+    +update(values)
+    +maintenance_strategy() MaintenanceStrategy
+  }
+  class DriverService
+  class UserService
+  %% ---------- Repositories ----------
+  class BaseRepository~T~ {
+    +get(id) T
+    +list() list~T~
+    +add(obj)
+    +commit()
+  }
+  %% ---------- Entities ----------
+  class Vehicle {
+    <<entity>>
+    vin, plate_number, mileage
+    status, required_license
+  }
+  class Driver {
+    <<entity>>
+    license_categories
+    license_expiry, medical_check_expiry
+  }
+  class Trip {
+    <<entity>>
+    route, status, start/end_mileage
+  }
+  class User {
+    <<entity>>
+    username, role
+  }
+  %% ---------- State ----------
+  class VehicleContext {
+    <<Context>>
+    -vehicle: Vehicle
+    +state: VehicleState
+    +transition_to(state)
+    +start_trip()
+    +finish_trip()
+  }
+  class VehicleState {
+    <<abstract>>
+    +start_trip(ctx)
+    +finish_trip(ctx)
+    +send_to_maintenance(ctx)
+    +decommission(ctx)
+    +can_be_assigned bool
+  }
+  class AvailableState
+  class InUseState
+  class InMaintenanceState
+  class DecommissionedState
+  %% ---------- Factory Method ----------
+  class VehicleFactory {
+    <<abstract Creator>>
+    +create(data) Vehicle
+    #_create_vehicle(data)* Vehicle
+  }
+  class CarFactory
+  class VanFactory
+  class TruckFactory
+  class BusFactory
+  %% ---------- Strategy ----------
+  class MaintenanceStrategy {
+    <<Strategy>>
+    +forecast(vehicle, today)* ServiceForecast
+  }
+  class MileageStrategy
+  class TimeStrategy
+  class CombinedStrategy
+  %% ---------- Chain of Responsibility ----------
+  class TripHandler {
+    <<Handler>>
+    -next: TripHandler
+    +set_next(h) TripHandler
+    +handle(request)
+    +check(request)*
+  }
+  class VehicleAvailableHandler
+  class LicenseCategoryHandler
+  class MedicalCheckHandler
+  class InsuranceValidHandler
+  class MaintenanceNotOverdueHandler
+  class DriverNotBusyHandler
+  %% ---------- Observer + Singleton ----------
+  class EventBus {
+    <<Singleton Subject>>
+    -observers: dict
+    +subscribe(observer, types)
+    +publish(event)
+  }
+  class SingletonMeta {
+    <<metaclass>>
+    +__call__() instance
+  }
+  class Observer {
+    <<interface>>
+    +update(event)*
+  }
+  class NotificationObserver
+  class LogObserver
+  %% ---------- Template Method + Builder ----------
+  class FleetReport {
+    <<abstract>>
+    +generate(from, to) Report
+    #collect()*
+    #define_columns()*
+    #build_rows()*
+    #build_summary()
+    #build_chart()
+  }
+  class UtilizationReport
+  class CostReport
+  class UsageAnalyticsReport
+  class ReportBuilder {
+    <<Builder>>
+    +title(t) ReportBuilder
+    +column(key, label) ReportBuilder
+    +rows(rows) ReportBuilder
+    +summary(label, value) ReportBuilder
+    +chart(type, labels, data) ReportBuilder
+    +build() Report
+  }
+  class Report {
+    <<Product>>
+  }
+  %% ---------- Adapter ----------
+  class ReportExporter {
+    <<Target>>
+    +export(report)* ExportResult
+  }
+  class CsvExportAdapter
+  class JsonExportAdapter
+
+  %% ---------- Зв'язки ----------
+  FleetFacade *-- VehicleService
+  FleetFacade *-- TripService
+  FleetFacade *-- MaintenanceService
+  FleetFacade *-- ExpenseService
+  FleetFacade *-- NotificationService
+  FleetFacade *-- ReportService
+  FleetFacade *-- SettingsService
+  FleetFacade *-- DriverService
+  FleetFacade *-- UserService
+  TripService --> VehicleService
+  TripService ..> TripHandler : будує ланцюжок
+  MaintenanceService --> SettingsService
+  SettingsService ..> MaintenanceStrategy : створює
+  VehicleService ..> VehicleFactory : створює авто
+  VehicleService ..> VehicleContext : зміна стану
+  VehicleService --> EventBus : publish
+  TripService --> EventBus : publish
+  NotificationService --> EventBus : publish
+  VehicleService --> BaseRepository~T~
+  ReportService ..> FleetReport
+  ReportService ..> ReportExporter
+  VehicleContext o-- Vehicle
+  VehicleContext --> VehicleState
+  VehicleState <|-- AvailableState
+  VehicleState <|-- InUseState
+  VehicleState <|-- InMaintenanceState
+  VehicleState <|-- DecommissionedState
+  VehicleFactory <|-- CarFactory
+  VehicleFactory <|-- VanFactory
+  VehicleFactory <|-- TruckFactory
+  VehicleFactory <|-- BusFactory
+  VehicleFactory ..> Vehicle : creates
+  MaintenanceStrategy <|-- MileageStrategy
+  MaintenanceStrategy <|-- TimeStrategy
+  MaintenanceStrategy <|-- CombinedStrategy
+  TripHandler <|-- VehicleAvailableHandler
+  TripHandler <|-- LicenseCategoryHandler
+  TripHandler <|-- MedicalCheckHandler
+  TripHandler <|-- InsuranceValidHandler
+  TripHandler <|-- MaintenanceNotOverdueHandler
+  TripHandler <|-- DriverNotBusyHandler
+  MaintenanceNotOverdueHandler --> MaintenanceStrategy
+  EventBus ..> SingletonMeta : metaclass
+  EventBus o-- Observer
+  Observer <|.. NotificationObserver
+  Observer <|.. LogObserver
+  FleetReport <|-- UtilizationReport
+  FleetReport <|-- CostReport
+  FleetReport <|-- UsageAnalyticsReport
+  FleetReport ..> ReportBuilder : uses
+  ReportBuilder ..> Report : builds
+  ReportExporter <|.. CsvExportAdapter
+  ReportExporter <|.. JsonExportAdapter
+  Trip --> Vehicle
+  Trip --> Driver
+  User --> Driver
+
+  style FleetFacade fill:#ffc9c9,stroke:#c0392b
+  style VehicleContext fill:#fff3b0,stroke:#b59b00
+  style VehicleState fill:#fff3b0,stroke:#b59b00
+  style AvailableState fill:#fff3b0,stroke:#b59b00
+  style InUseState fill:#fff3b0,stroke:#b59b00
+  style InMaintenanceState fill:#fff3b0,stroke:#b59b00
+  style DecommissionedState fill:#fff3b0,stroke:#b59b00
+  style VehicleFactory fill:#e8cfa8,stroke:#8a6230
+  style CarFactory fill:#e8cfa8,stroke:#8a6230
+  style VanFactory fill:#e8cfa8,stroke:#8a6230
+  style TruckFactory fill:#e8cfa8,stroke:#8a6230
+  style BusFactory fill:#e8cfa8,stroke:#8a6230
+  style MaintenanceStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style MileageStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style TimeStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style CombinedStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style TripHandler fill:#c8f0e6,stroke:#1d8a6e
+  style VehicleAvailableHandler fill:#c8f0e6,stroke:#1d8a6e
+  style LicenseCategoryHandler fill:#c8f0e6,stroke:#1d8a6e
+  style MedicalCheckHandler fill:#c8f0e6,stroke:#1d8a6e
+  style InsuranceValidHandler fill:#c8f0e6,stroke:#1d8a6e
+  style MaintenanceNotOverdueHandler fill:#c8f0e6,stroke:#1d8a6e
+  style DriverNotBusyHandler fill:#c8f0e6,stroke:#1d8a6e
+  style EventBus fill:#ffd6e7,stroke:#b0336b
+  style SingletonMeta fill:#ffd6e7,stroke:#b0336b
+  style Observer fill:#d4f5d0,stroke:#2e7d32
+  style NotificationObserver fill:#d4f5d0,stroke:#2e7d32
+  style LogObserver fill:#d4f5d0,stroke:#2e7d32
+  style FleetReport fill:#e6d6ff,stroke:#6a3fb5
+  style UtilizationReport fill:#e6d6ff,stroke:#6a3fb5
+  style CostReport fill:#e6d6ff,stroke:#6a3fb5
+  style UsageAnalyticsReport fill:#e6d6ff,stroke:#6a3fb5
+  style ReportBuilder fill:#ffd8b0,stroke:#c46a10
+  style Report fill:#ffd8b0,stroke:#c46a10
+  style ReportExporter fill:#eef5c2,stroke:#7a8a10
+  style CsvExportAdapter fill:#eef5c2,stroke:#7a8a10
+  style JsonExportAdapter fill:#eef5c2,stroke:#7a8a10
+  style Vehicle fill:#e9ecef,stroke:#666
+  style Driver fill:#e9ecef,stroke:#666
+  style Trip fill:#e9ecef,stroke:#666
+  style User fill:#e9ecef,stroke:#666

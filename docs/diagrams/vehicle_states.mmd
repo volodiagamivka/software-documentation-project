@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction TB
+  [*] --> AVAILABLE : реєстрація (фабрика)
+  AVAILABLE : AVAILABLE / Доступний
+  IN_USE : IN_USE / У рейсі
+  IN_MAINTENANCE : IN_MAINTENANCE / На ТО
+  DECOMMISSIONED : DECOMMISSIONED / Списаний
+  AVAILABLE --> IN_USE : start_trip()<br/>початок поїздки
+  IN_USE --> AVAILABLE : finish_trip()<br/>завершення, новий пробіг
+  AVAILABLE --> IN_MAINTENANCE : send_to_maintenance()<br/>початок ТО
+  IN_MAINTENANCE --> AVAILABLE : finish_maintenance()<br/>завершення ТО
+  AVAILABLE --> DECOMMISSIONED : decommission()
+  IN_MAINTENANCE --> DECOMMISSIONED : decommission()
+  DECOMMISSIONED --> [*]

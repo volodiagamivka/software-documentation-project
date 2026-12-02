@@ -1,0 +1,48 @@
+classDiagram
+  direction TB
+  class SettingsService {
+    +maintenance_strategy() MaintenanceStrategy
+  }
+  class MaintenanceService {
+    +forecast(vehicle) ServiceForecast
+    +fleet_forecast()
+  }
+  class MaintenanceNotOverdueHandler {
+    -strategy: MaintenanceStrategy
+  }
+  class MaintenanceStrategy {
+    <<Strategy>>
+    +interval_km
+    +interval_days
+    +warn_km
+    +warn_days
+    +forecast(vehicle, today)* ServiceForecast
+  }
+  class MileageStrategy {
+    code = mileage
+  }
+  class TimeStrategy {
+    code = time
+  }
+  class CombinedStrategy {
+    code = combined
+  }
+  class ServiceForecast {
+    <<dataclass>>
+    due_date, due_mileage
+    km_left, days_left
+    is_due, is_overdue, reason
+  }
+  MaintenanceService --> SettingsService
+  SettingsService ..> MaintenanceStrategy : make_strategy(code)
+  MaintenanceService ..> MaintenanceStrategy
+  MaintenanceNotOverdueHandler --> MaintenanceStrategy
+  MaintenanceStrategy <|-- MileageStrategy
+  MaintenanceStrategy <|-- TimeStrategy
+  MaintenanceStrategy <|-- CombinedStrategy
+  MaintenanceStrategy ..> ServiceForecast
+  style MaintenanceStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style MileageStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style TimeStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style CombinedStrategy fill:#cfe2ff,stroke:#2f5ea8
+  style MaintenanceNotOverdueHandler fill:#c8f0e6,stroke:#1d8a6e

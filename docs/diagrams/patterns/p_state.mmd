@@ -1,0 +1,62 @@
+classDiagram
+  direction TB
+  class VehicleService {
+    +start_trip(vehicle)
+    +finish_trip(vehicle, km)
+    +send_to_maintenance(vehicle)
+    +decommission(id)
+    -_apply(vehicle, action)
+  }
+  class VehicleContext {
+    <<Context>>
+    -vehicle: Vehicle
+    +state: VehicleState
+    +transition_to(state)
+    +start_trip()
+    +finish_trip()
+    +send_to_maintenance()
+    +finish_maintenance()
+    +decommission()
+  }
+  class VehicleState {
+    <<abstract>>
+    +status: VehicleStatus
+    +label: str
+    +start_trip(ctx)
+    +finish_trip(ctx)
+    +send_to_maintenance(ctx)
+    +finish_maintenance(ctx)
+    +decommission(ctx)
+    +can_be_assigned: bool
+  }
+  class AvailableState {
+    +start_trip(ctx)
+    +send_to_maintenance(ctx)
+    +decommission(ctx)
+  }
+  class InUseState {
+    +finish_trip(ctx)
+  }
+  class InMaintenanceState {
+    +finish_maintenance(ctx)
+    +decommission(ctx)
+  }
+  class DecommissionedState
+  class Vehicle {
+    <<entity>>
+    status
+  }
+  VehicleService ..> VehicleContext
+  VehicleContext o-- Vehicle
+  VehicleContext --> VehicleState
+  VehicleState <|-- AvailableState
+  VehicleState <|-- InUseState
+  VehicleState <|-- InMaintenanceState
+  VehicleState <|-- DecommissionedState
+  style VehicleContext fill:#fff3b0,stroke:#b59b00
+  style VehicleState fill:#fff3b0,stroke:#b59b00
+  style AvailableState fill:#fff3b0,stroke:#b59b00
+  style InUseState fill:#fff3b0,stroke:#b59b00
+  style InMaintenanceState fill:#fff3b0,stroke:#b59b00
+  style DecommissionedState fill:#fff3b0,stroke:#b59b00
+  style Vehicle fill:#e9ecef,stroke:#666

@@ -1,0 +1,100 @@
+erDiagram
+  USERS {
+    int id PK
+    varchar username UK
+    varchar password_hash
+    varchar role "admin | manager | driver"
+    int driver_id FK
+    datetime created_at
+  }
+  DRIVERS {
+    int id PK
+    varchar full_name
+    varchar phone
+    varchar license_number UK
+    varchar license_categories "B,C,D..."
+    date license_expiry
+    int experience_years
+    date medical_check_expiry
+    bool is_active
+  }
+  VEHICLES {
+    int id PK
+    varchar vehicle_type "car | van | truck | bus"
+    varchar make
+    varchar model
+    int year
+    varchar vin UK
+    varchar plate_number UK
+    varchar fuel_type
+    int mileage
+    int seats
+    int payload_kg
+    varchar required_license
+    varchar status
+    varchar technical_condition
+    date last_service_date
+    int last_service_mileage
+  }
+  TRIPS {
+    int id PK
+    int vehicle_id FK
+    int driver_id FK
+    varchar route
+    varchar purpose
+    datetime departure_at
+    datetime return_at
+    int start_mileage
+    int end_mileage
+    varchar status
+  }
+  MAINTENANCE_RECORDS {
+    int id PK
+    int vehicle_id FK
+    varchar service_type
+    varchar description
+    date planned_date
+    date completed_date
+    int mileage
+    decimal cost
+    varchar status
+  }
+  EXPENSES {
+    int id PK
+    int vehicle_id FK
+    varchar category "fuel | repair | insurance | other"
+    decimal amount
+    date date
+    varchar description
+    float liters
+  }
+  INSURANCE_POLICIES {
+    int id PK
+    int vehicle_id FK
+    varchar company
+    varchar policy_number UK
+    date start_date
+    date end_date
+    decimal cost
+  }
+  NOTIFICATIONS {
+    int id PK
+    varchar kind
+    varchar level
+    varchar message
+    varchar entity_type
+    int entity_id
+    varchar dedup_key UK
+    bool is_read
+  }
+  SETTINGS {
+    varchar key PK
+    varchar value
+    varchar description
+  }
+  DRIVERS ||--o| USERS : "обліковий запис"
+  DRIVERS ||--o{ TRIPS : "керує"
+  VEHICLES ||--o{ TRIPS : "використовується"
+  VEHICLES ||--o{ MAINTENANCE_RECORDS : "обслуговується"
+  VEHICLES ||--o{ EXPENSES : "витрати"
+  VEHICLES ||--o{ INSURANCE_POLICIES : "страхується"

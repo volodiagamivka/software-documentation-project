@@ -1,0 +1,55 @@
+classDiagram
+  direction TB
+  class web {
+    <<Blueprint>>
+    HTML-сторінки
+  }
+  class api {
+    <<Blueprint>>
+    REST /api/v1
+  }
+  class admin {
+    <<Blueprint>>
+    адмін-панель
+  }
+  class FleetFacade {
+    <<Facade>>
+    +vehicles
+    +drivers
+    +trips
+    +maintenance
+    +expenses
+    +notifications
+    +reports
+    +settings
+    +users
+    +dashboard(today) dict
+  }
+  class get_facade {
+    <<function>>
+    один фасад на запит (flask.g)
+  }
+  class VehicleService
+  class DriverService
+  class TripService
+  class MaintenanceService
+  class ExpenseService
+  class NotificationService
+  class ReportService
+  class SettingsService
+  class UserService
+  web ..> get_facade
+  api ..> get_facade
+  admin ..> get_facade
+  get_facade ..> FleetFacade
+  FleetFacade *-- VehicleService
+  FleetFacade *-- DriverService
+  FleetFacade *-- TripService
+  FleetFacade *-- MaintenanceService
+  FleetFacade *-- ExpenseService
+  FleetFacade *-- NotificationService
+  FleetFacade *-- ReportService
+  FleetFacade *-- SettingsService
+  FleetFacade *-- UserService
+  style FleetFacade fill:#ffc9c9,stroke:#c0392b
+  style get_facade fill:#ffc9c9,stroke:#c0392b

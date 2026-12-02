@@ -1,0 +1,36 @@
+%%{init: {"sequence": {"actorMargin": 18, "width": 120, "boxMargin": 6, "messageMargin": 26, "noteMargin": 6, "messageFontSize": 17, "actorFontSize": 16}}}%%
+sequenceDiagram
+  autonumber
+  actor D as Диспетчер (браузер)
+  participant W as web.trip_plan<br/>«Controller»
+  participant F as FleetFacade<br/>«Facade»
+  participant T as TripService
+  participant CH as Ланцюжок перевірок<br/>«Chain of Resp.»
+  participant MS as MaintenanceStrategy<br/>«Strategy»
+  participant DB as SQLite
+  participant VS as VehicleContext<br/>«State»
+  participant BUS as EventBus<br/>«Singleton»
+  participant NO as Notification-<br/>Observer
+  D->>W: POST /trips (авто, водій, маршрут)
+  W->>F: get_facade().trips
+  F->>T: plan(data)
+  T->>DB: авто й водій
+  T->>CH: handle(TripRequest)
+  CH->>CH: авто, водій, посвідчення,<br/>категорія, медогляд, страховка
+  CH->>MS: forecast(vehicle, дата)
+  MS-->>CH: ServiceForecast (не прострочено)
+  CH->>DB: водій вільний?
+  CH-->>T: допуск пройдено
+  T->>DB: INSERT trips (planned)
+  T-->>W: Trip
+  W-->>D: «Поїздку заплановано»
+  Note over D,NO: Пізніше водій або диспетчер натискає «Почати»
+  D->>T: start(trip_id)
+  T->>CH: повторна перевірка допуску
+  T->>VS: start_trip(vehicle)
+  VS->>VS: AvailableState → InUseState
+  VS->>BUS: publish(STATUS_CHANGED)
+  T->>BUS: publish(TRIP_STARTED)
+  BUS->>NO: update(event)
+  NO->>DB: INSERT notifications
+  T->>DB: COMMIT

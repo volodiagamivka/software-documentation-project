@@ -1,0 +1,43 @@
+classDiagram
+  direction TB
+  class VehicleService {
+    +create(data) Vehicle
+  }
+  class VehicleFactory {
+    <<abstract Creator>>
+    +vehicle_type
+    +required_license
+    +create(data) Vehicle
+    #_create_vehicle(data)* Vehicle
+  }
+  class CarFactory {
+    required_license = B
+    seats = 5
+  }
+  class VanFactory {
+    required_license = B
+    payload = 1500
+  }
+  class TruckFactory {
+    required_license = C
+    payload обов'язковий
+  }
+  class BusFactory {
+    required_license = D
+    seats ≥ 9
+  }
+  class Vehicle {
+    <<Product>>
+  }
+  VehicleService ..> VehicleFactory : get_vehicle_factory(type)
+  VehicleFactory <|-- CarFactory
+  VehicleFactory <|-- VanFactory
+  VehicleFactory <|-- TruckFactory
+  VehicleFactory <|-- BusFactory
+  VehicleFactory ..> Vehicle : creates
+  style VehicleFactory fill:#e8cfa8,stroke:#8a6230
+  style CarFactory fill:#e8cfa8,stroke:#8a6230
+  style VanFactory fill:#e8cfa8,stroke:#8a6230
+  style TruckFactory fill:#e8cfa8,stroke:#8a6230
+  style BusFactory fill:#e8cfa8,stroke:#8a6230
+  style Vehicle fill:#e9ecef,stroke:#666

@@ -20,3 +20,6 @@ venv/
 instance/
 *.sqlite
 *.db
+
+# Office lock files
+~$*

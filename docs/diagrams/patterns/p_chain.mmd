@@ -1,0 +1,45 @@
+classDiagram
+  direction LR
+  class TripService {
+    +check_admission(vehicle, driver, when)
+    -_validation_chain() TripHandler
+  }
+  class TripRequest {
+    <<dataclass>>
+    vehicle, driver
+    trip_date, trip_id
+  }
+  class TripHandler {
+    <<abstract Handler>>
+    -_next: TripHandler
+    +set_next(handler) TripHandler
+    +handle(request)
+    +check(request)*
+  }
+  class VehicleAvailableHandler
+  class DriverActiveHandler
+  class LicenseValidHandler
+  class LicenseCategoryHandler
+  class MedicalCheckHandler
+  class InsuranceValidHandler
+  class MaintenanceNotOverdueHandler
+  class DriverNotBusyHandler
+  TripService ..> TripHandler : build_trip_validation_chain()
+  TripHandler ..> TripRequest
+  TripHandler <|-- VehicleAvailableHandler
+  TripHandler <|-- DriverActiveHandler
+  TripHandler <|-- LicenseValidHandler
+  TripHandler <|-- LicenseCategoryHandler
+  TripHandler <|-- MedicalCheckHandler
+  TripHandler <|-- InsuranceValidHandler
+  TripHandler <|-- MaintenanceNotOverdueHandler
+  TripHandler <|-- DriverNotBusyHandler
+  style TripHandler fill:#c8f0e6,stroke:#1d8a6e
+  style VehicleAvailableHandler fill:#c8f0e6,stroke:#1d8a6e
+  style DriverActiveHandler fill:#c8f0e6,stroke:#1d8a6e
+  style LicenseValidHandler fill:#c8f0e6,stroke:#1d8a6e
+  style LicenseCategoryHandler fill:#c8f0e6,stroke:#1d8a6e
+  style MedicalCheckHandler fill:#c8f0e6,stroke:#1d8a6e
+  style InsuranceValidHandler fill:#c8f0e6,stroke:#1d8a6e
+  style MaintenanceNotOverdueHandler fill:#c8f0e6,stroke:#1d8a6e
+  style DriverNotBusyHandler fill:#c8f0e6,stroke:#1d8a6e

@@ -1,0 +1,30 @@
+flowchart TB
+  U(["<b>Користувач</b><br/>адміністратор · диспетчер · водій"])
+  subgraph BR["Браузер"]
+    UI["<b>Веб-інтерфейс</b> — HTML-сторінки (Jinja2 + Bootstrap 5)<br/>графіки звітів — Chart.js"]
+  end
+  EXT["<b>Зовнішній клієнт</b><br/>curl, Postman, інша програма"]
+  subgraph SRV["Сервер — Python + Flask"]
+    direction TB
+    C["<b>1. Контролери</b> (Blueprints)<br/>web — сторінки · api — REST /api/v1 · admin — адмін-панель<br/>перевірка входу та ролі (Flask-Login, roles_required)"]
+    F["<b>2. Фасад FleetFacade</b><br/>єдина точка входу до сервісів"]
+    S["<b>3. Сервіси</b><br/>VehicleService, TripService, MaintenanceService,<br/>ExpenseService, NotificationService, ReportService, ..."]
+    P["<b>4. Шаблони GoF</b> (app/patterns)<br/>стани авто, фабрики, стратегії ТО, перевірка допуску,<br/>шина подій, побудова й експорт звітів"]
+    R["<b>5. Репозиторії</b><br/>BaseRepository[T] + запити пошуку"]
+    M["<b>6. Моделі</b> (SQLAlchemy ORM)"]
+  end
+  DB[("<b>SQLite</b><br/>instance/fleet.db")]
+  U -->|кліки, форми| UI
+  UI -->|"HTTP-запит (форма / посилання)"| C
+  EXT -->|JSON| C
+  C -->|викликає| F --> S
+  S -->|застосовує правила| P
+  S -->|читає / зберігає| R --> M -->|SQL| DB
+  classDef pat fill:#fff3b0,stroke:#b59b00,stroke-width:2px
+  classDef db fill:#e3f6e3,stroke:#3a8a3a
+  classDef ui fill:#e7f0ff,stroke:#4a6fb5
+  class P pat
+  class DB db
+  class UI,EXT ui
+  style SRV fill:#fff7ef,stroke:#e07b39,stroke-width:2px
+  style BR fill:#f3f7ff,stroke:#4a6fb5

@@ -1,0 +1,71 @@
+classDiagram
+  direction TB
+  class ReportService {
+    +generate(code, from, to) Report
+    +export(code, fmt) ExportResult
+  }
+  class FleetReport {
+    <<abstract>>
+    +generate(from, to) Report
+    #collect(from, to)*
+    #define_columns(builder)*
+    #build_rows(data)*
+    #build_summary(builder, data, rows)
+    #build_chart(builder, data, rows)
+  }
+  class UtilizationReport
+  class CostReport
+  class UsageAnalyticsReport
+  class ReportBuilder {
+    <<Builder>>
+    +code(c)
+    +title(t)
+    +period(from, to)
+    +column(key, label, kind)
+    +rows(rows)
+    +summary(label, value)
+    +chart(type, labels, datasets)
+    +build() Report
+  }
+  class Report {
+    <<Product>>
+    title, columns, rows
+    summary, chart
+    +to_dict()
+  }
+  class ReportExporter {
+    <<Target>>
+    +export(report)* ExportResult
+  }
+  class CsvExportAdapter {
+    -delimiter
+    +export(report)
+  }
+  class JsonExportAdapter {
+    +export(report)
+  }
+  class csv_writer {
+    <<Adaptee>>
+    writerow(row)
+  }
+  ReportService ..> FleetReport
+  ReportService ..> ReportExporter : get_exporter(fmt)
+  FleetReport <|-- UtilizationReport
+  FleetReport <|-- CostReport
+  FleetReport <|-- UsageAnalyticsReport
+  FleetReport ..> ReportBuilder : uses
+  ReportBuilder ..> Report : build()
+  ReportExporter <|.. CsvExportAdapter
+  ReportExporter <|.. JsonExportAdapter
+  CsvExportAdapter ..> csv_writer : adapts
+  ReportExporter ..> Report
+  style FleetReport fill:#e6d6ff,stroke:#6a3fb5
+  style UtilizationReport fill:#e6d6ff,stroke:#6a3fb5
+  style CostReport fill:#e6d6ff,stroke:#6a3fb5
+  style UsageAnalyticsReport fill:#e6d6ff,stroke:#6a3fb5
+  style ReportBuilder fill:#ffd8b0,stroke:#c46a10
+  style Report fill:#ffd8b0,stroke:#c46a10
+  style ReportExporter fill:#eef5c2,stroke:#7a8a10
+  style CsvExportAdapter fill:#eef5c2,stroke:#7a8a10
+  style JsonExportAdapter fill:#eef5c2,stroke:#7a8a10
+  style csv_writer fill:#eef5c2,stroke:#7a8a10

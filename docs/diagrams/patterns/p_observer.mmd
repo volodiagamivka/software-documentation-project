@@ -1,0 +1,56 @@
+classDiagram
+  direction TB
+  class TripService
+  class VehicleService
+  class NotificationService {
+    +run_checks(today) int
+  }
+  class SingletonMeta {
+    <<metaclass>>
+    -_instances: dict
+    -_lock: Lock
+    +__call__()
+    +reset()
+  }
+  class EventBus {
+    <<Singleton Subject>>
+    -_observers: dict
+    +subscribe(observer, *types)
+    +unsubscribe(observer)
+    +publish(event)
+  }
+  class Event {
+    <<dataclass>>
+    type, message, level
+    entity_type, entity_id
+    dedup_key
+  }
+  class Observer {
+    <<interface>>
+    +update(event)*
+  }
+  class LogObserver {
+    +update(event)
+  }
+  class NotificationObserver {
+    -repository
+    +update(event)
+  }
+  class Notification {
+    <<entity>>
+  }
+  TripService --> EventBus : publish
+  VehicleService --> EventBus : publish
+  NotificationService --> EventBus : publish
+  EventBus ..> SingletonMeta : metaclass
+  EventBus o-- Observer : notifies
+  EventBus ..> Event
+  Observer <|.. LogObserver
+  Observer <|.. NotificationObserver
+  NotificationObserver ..> Notification : створює
+  style EventBus fill:#ffd6e7,stroke:#b0336b
+  style SingletonMeta fill:#ffd6e7,stroke:#b0336b
+  style Observer fill:#d4f5d0,stroke:#2e7d32
+  style LogObserver fill:#d4f5d0,stroke:#2e7d32
+  style NotificationObserver fill:#d4f5d0,stroke:#2e7d32
+  style Notification fill:#e9ecef,stroke:#666
