@@ -1,0 +1,98 @@
+{% extends "web/layout.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% macro cell(value, kind) -%}
+  {%- if kind == 'money' -%}{{ value|money }}
+  {%- elif kind == 'percent' -%}{{ value }} %
+  {%- elif kind == 'int' -%}{{ value|num }}
+  {%- else -%}{{ value }}{%- endif -%}
+{%- endmacro %}
+{% block content %}
+{% set period = {'from': report.date_from.isoformat(), 'to': report.date_to.isoformat()} %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Звіти</h1>
+  <div class="btn-group">
+    <a class="btn btn-outline-secondary" href="{{ url_for('web.report_export', code=report.code, format='csv', **period) }}"><i class="bi bi-filetype-csv"></i> CSV</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('web.report_export', code=report.code, format='json', **period) }}"><i class="bi bi-filetype-json"></i> JSON</a>
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Друк</button>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-3 d-print-none">
+  {% for r in reports %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if r.code == report.code }}" href="{{ url_for('web.report', code=r.code) }}">{{ r.title }}</a></li>
+  {% endfor %}
+</ul>
+
+<form class="filters row g-2 align-items-end mb-3 d-print-none">
+  <div class="col-auto"><label class="form-label small mb-1">З</label><input class="form-control" type="date" name="from" value="{{ period.from }}"></div>
+  <div class="col-auto"><label class="form-label small mb-1">По</label><input class="form-control" type="date" name="to" value="{{ period.to }}"></div>
+  <div class="col-auto"><button class="btn btn-primary">Сформувати</button></div>
+  <div class="col-auto">
+    {% for days, label in [(7, 'Тиждень'), (30, 'Місяць'), (90, 'Квартал'), (365, 'Рік')] %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('web.report', code=report.code, **{'from': (today - timedelta(days=days - 1)).isoformat(), 'to': today.isoformat()}) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</form>
+
+<h2 class="h5">{{ report.title }} <span class="text-muted fw-normal">· {{ report.date_from|d }} – {{ report.date_to|d }}</span></h2>
+
+<div class="row g-3 mb-3">
+  {% for label, value in report.summary %}
+  <div class="col-6 col-md-4 col-xl"><div class="card h-100"><div class="card-body py-2">
+    <div class="small text-muted">{{ label }}</div>
+    <div class="fs-5 fw-semibold">{{ value|num if value is number else value }}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+
+{% if report.chart %}
+<div class="card mb-3"><div class="card-body"><div style="height: 340px"><canvas id="reportChart"></canvas></div></div></div>
+{% endif %}
+
+<div class="card"><div class="table-responsive">
+<table class="table table-sm table-hover mb-0">
+  <thead><tr>{% for c in report.columns %}<th class="{{ 'text-end' if c.kind != 'text' }}">{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in report.rows %}
+  <tr>{% for c in report.columns %}<td class="{{ 'text-end' if c.kind != 'text' }}">{{ cell(row[c.key], c.kind) }}</td>{% endfor %}</tr>
+  {% else %}<tr><td colspan="{{ report.columns|length }}" class="text-center text-muted py-4">Немає даних за період</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% if report.notes %}<p class="small text-muted mt-2">{{ report.notes }}</p>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if report.chart %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const spec = {{ report.chart|tojson }};
+  const palette = ['#0d6efd', '#fd7e14', '#198754', '#6f42c1', '#dc3545', '#20c997'];
+  const isPie = ['doughnut', 'pie'].includes(spec.type);
+  spec.datasets.forEach((ds, i) => {
+    const color = palette[i % palette.length];
+    if (isPie) {
+      ds.backgroundColor = palette;
+    } else {
+      ds.backgroundColor = spec.type === 'line' ? color : color + 'cc';
+      ds.borderColor = color;
+      ds.tension = 0.3;
+    }
+  });
+  const scales = {};
+  if (!isPie) {
+    scales.y = {beginAtZero: true, position: 'left'};
+    if (spec.datasets.some(ds => ds.yAxisID === 'y1')) {
+      scales.y1 = {beginAtZero: true, position: 'right', grid: {drawOnChartArea: false}};
+    }
+  }
+  new Chart(document.getElementById('reportChart'), {
+    type: spec.type,
+    data: {labels: spec.labels, datasets: spec.datasets},
+    options: {
+      responsive: true, maintainAspectRatio: false, scales,
+      plugins: {legend: {position: isPie ? 'right' : 'top'}},
+    },
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,5 +1,5 @@
 """Jinja-фільтри та глобальні змінні для шаблонів."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from flask_login import current_user
 
@@ -72,4 +72,5 @@ def register(app):
             "FUEL_LABELS": FUEL_LABELS,
             "unread_notifications": unread,
             "today": date.today(),
+            "timedelta": timedelta,
         }
