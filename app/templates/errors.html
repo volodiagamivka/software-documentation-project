@@ -1,0 +1,10 @@
+{% extends "web/layout.html" if current_user.is_authenticated else "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-1 fw-bold text-body-tertiary">{{ code }}</div>
+  <h1 class="h3">{{ title }}</h1>
+  <p class="text-muted">{{ text }}</p>
+  <a class="btn btn-primary" href="{{ url_for('web.index') }}"><i class="bi bi-house"></i> На головну</a>
+</div>
+{% endblock %}

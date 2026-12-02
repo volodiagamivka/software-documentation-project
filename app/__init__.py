@@ -24,10 +24,11 @@ def create_app(config_class=Config):
     init_event_bus()
 
     from app.api import api_bp
-    from app.web import filters, web_bp
+    from app.web import errors, filters, web_bp
     app.register_blueprint(api_bp)
     app.register_blueprint(web_bp)
     filters.register(app)
+    errors.register(app)
 
     from app import seed
     seed.register(app)
