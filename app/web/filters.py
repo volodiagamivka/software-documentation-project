@@ -47,7 +47,13 @@ def register(app):
     def fmt_num(value):
         if value is None:
             return "—"
-        return f"{value:,}".replace(",", " ") if isinstance(value, int) else value
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return value
+        if isinstance(value, float):
+            text = f"{value:,.2f}".rstrip("0").rstrip(".")
+        else:
+            text = f"{value:,}"
+        return text.replace(",", " ")
 
     @app.template_filter("days_left")
     def days_left(value):
