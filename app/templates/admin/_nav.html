@@ -1,0 +1,4 @@
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint in ('admin.index', 'admin.user_new', 'admin.user_edit') }}" href="{{ url_for('admin.index') }}"><i class="bi bi-people"></i> Користувачі</a></li>
+  <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.settings' }}" href="{{ url_for('admin.settings') }}"><i class="bi bi-sliders"></i> Налаштування</a></li>
+</ul>

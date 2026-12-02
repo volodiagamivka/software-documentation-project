@@ -1,0 +1,39 @@
+{% extends "web/layout.html" %}
+{% block title %}{{ 'Редагування ' ~ user.username if user else 'Новий користувач' }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Користувач «' ~ user.username ~ '»' if user else 'Новий користувач' }}</h1>
+{% include "admin/_nav.html" %}
+{% set role = form.role or (user.role if user else 'manager') %}
+<div class="card" style="max-width: 560px"><div class="card-body">
+<form method="post" class="row g-3">
+  <div class="col-12"><label class="form-label">Логін</label>
+    <input class="form-control" name="username" value="{{ form.username or (user.username if user) or '' }}" {{ 'disabled' if user else 'required autofocus' }}></div>
+  <div class="col-12"><label class="form-label">Роль</label>
+    <select class="form-select" name="role" id="role" {{ 'disabled' if user and user.id == current_user.id }}>
+      {% for k, v in role_labels.items() %}<option value="{{ k }}" {{ 'selected' if role == k }}>{{ v }}</option>{% endfor %}
+    </select>
+    {% if user and user.id == current_user.id %}<input type="hidden" name="role" value="{{ user.role }}"><div class="form-text">Власну роль змінити не можна.</div>{% endif %}
+  </div>
+  <div class="col-12" id="driverField"><label class="form-label">Картка водія</label>
+    <select class="form-select" name="driver_id">
+      <option value="">—</option>
+      {% for d in drivers %}<option value="{{ d.id }}" {{ 'selected' if (form.driver_id or (user.driver_id if user) or '')|string == d.id|string }}>{{ d.full_name }} · {{ d.license_number }}</option>{% endfor %}
+    </select>
+    <div class="form-text">Водій бачить лише свої поїздки та сповіщення про себе.</div></div>
+  <div class="col-12"><label class="form-label">{{ 'Новий пароль' if user else 'Пароль' }}</label>
+    <input class="form-control" type="password" name="password" minlength="6" {{ '' if user else 'required' }} autocomplete="new-password">
+    {% if user %}<div class="form-text">Залиште порожнім, щоб не змінювати.</div>{% endif %}</div>
+  <div class="col-12 d-flex gap-2">
+    <button class="btn btn-primary">Зберегти</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.index') }}">Скасувати</a>
+  </div>
+</form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const role = document.getElementById('role'), field = document.getElementById('driverField');
+  const sync = () => field.classList.toggle('d-none', role.value !== 'driver');
+  role.addEventListener('change', sync); sync();
+</script>
+{% endblock %}

@@ -1,5 +1,5 @@
 """Сторінки помилок для веб-інтерфейсу (для /api/ відповіді лишаються JSON)."""
-from flask import jsonify, render_template
+from flask import jsonify, redirect, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 
 from app.auth import is_api_request
@@ -17,6 +17,8 @@ def register(app):
     def http_error(exc: HTTPException):
         if is_api_request():
             return jsonify(error=exc.description), exc.code
+        if exc.code == 401:
+            return redirect(url_for("web.login", next=request.path))
         title, text = MESSAGES.get(exc.code, (exc.name, exc.description))
         return render_template("errors.html", code=exc.code, title=title, text=text), exc.code
 

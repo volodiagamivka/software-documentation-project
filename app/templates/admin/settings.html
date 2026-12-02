@@ -1,0 +1,29 @@
+{% extends "web/layout.html" %}
+{% block title %}Налаштування{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3"><i class="bi bi-gear"></i> Адмін-панель</h1>
+{% include "admin/_nav.html" %}
+<div class="card" style="max-width: 720px"><div class="card-body">
+<form method="post">
+  {% for s in settings %}
+  <div class="row mb-3 align-items-center">
+    <label class="col-md-7 col-form-label" for="{{ s.key }}">{{ s.description }}</label>
+    <div class="col-md-5">
+      {% if s.key == 'maintenance_strategy' %}
+      <select class="form-select" name="{{ s.key }}" id="{{ s.key }}">
+        {% for k, v in strategy_labels.items() %}<option value="{{ k }}" {{ 'selected' if s.value == k }}>{{ v|capitalize }}</option>{% endfor %}
+      </select>
+      {% elif s.value is number %}
+      <input class="form-control" type="number" min="1" name="{{ s.key }}" id="{{ s.key }}" value="{{ s.value }}">
+      {% else %}
+      <input class="form-control" name="{{ s.key }}" id="{{ s.key }}" value="{{ s.value }}">
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <p class="small text-muted"><i class="bi bi-info-circle"></i> Стратегія ТО (патерн Strategy) визначає, як рахується наступне обслуговування:
+    за пробігом, за часом або за тим, що настане раніше. Зміна одразу впливає на прогноз ТО, допуск до поїздок і сповіщення.</p>
+  <button class="btn btn-primary">Зберегти</button>
+</form>
+</div></div>
+{% endblock %}

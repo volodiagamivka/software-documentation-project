@@ -1,0 +1,39 @@
+{% extends "web/layout.html" %}
+{% block title %}Адмін-панель{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-gear"></i> Адмін-панель</h1>
+  <form method="post" action="{{ url_for('admin.run_checks') }}"><button class="btn btn-outline-primary"><i class="bi bi-arrow-clockwise"></i> Перевірити терміни</button></form>
+</div>
+{% include "admin/_nav.html" %}
+<div class="row g-3 mb-4">
+  {% for label, count in stats %}
+  <div class="col-6 col-md-3 col-xl"><div class="card"><div class="card-body py-2">
+    <div class="small text-muted">{{ label }}</div><div class="fs-4 fw-semibold">{{ count|num }}</div></div></div></div>
+  {% endfor %}
+</div>
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Облікові записи</h2>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('admin.user_new') }}"><i class="bi bi-person-plus"></i> Новий користувач</a>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>Логін</th><th>Роль</th><th>Картка водія</th><th>Створено</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td class="fw-semibold">{{ u.username }}{% if u.id == current_user.id %} <span class="badge text-bg-light border">це ви</span>{% endif %}</td>
+    <td><span class="badge bg-{{ {'admin': 'danger', 'manager': 'primary', 'driver': 'secondary'}[u.role] }}">{{ role_labels[u.role] }}</span></td>
+    <td>{% if u.driver %}<a href="{{ url_for('web.driver_detail', driver_id=u.driver.id) }}">{{ u.driver.full_name }}</a>{% else %}—{% endif %}</td>
+    <td>{{ u.created_at|d }}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.user_edit', user_id=u.id) }}"><i class="bi bi-pencil"></i></a>
+      {% if u.id != current_user.id %}
+      <form class="d-inline" method="post" action="{{ url_for('admin.user_delete', user_id=u.id) }}" onsubmit="return confirm('Видалити користувача {{ u.username }}?')"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

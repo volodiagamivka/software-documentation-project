@@ -27,6 +27,8 @@ def create_app(config_class=Config):
     from app.web import errors, filters, web_bp
     app.register_blueprint(api_bp)
     app.register_blueprint(web_bp)
+    from app.admin import admin_bp
+    app.register_blueprint(admin_bp)
     filters.register(app)
     errors.register(app)
 
