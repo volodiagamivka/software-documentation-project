@@ -1,0 +1,80 @@
+{% extends "web/layout.html" %}
+{% block title %}Технічне обслуговування{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-0">Технічне обслуговування</h1>
+    <span class="small text-muted">Стратегія планування: <b>{{ strategy_labels.get(strategy, strategy) }}</b>{% if current_user.is_admin %} · <a href="{{ url_for('admin.settings') if has_endpoint('admin.settings') else '#' }}">змінити</a>{% endif %}</span>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#planForm"><i class="bi bi-plus-lg"></i> Запланувати ТО</button>
+</div>
+
+<div class="collapse mb-3 {{ 'show' if request.args.plan }}" id="planForm"><div class="card"><div class="card-body">
+  <form method="post" action="{{ url_for('web.maintenance_plan') }}" class="row g-3">
+    <div class="col-md-3"><label class="form-label">Автомобіль</label><select class="form-select" name="vehicle_id" required>
+      <option value="">—</option>{% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if request.args.vehicle_id == v.id|string }}>{{ v.title }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Вид робіт</label><input class="form-control" name="service_type" value="Планове ТО"></div>
+    <div class="col-md-2"><label class="form-label">Дата</label><input class="form-control" type="date" name="planned_date" value="{{ today.isoformat() }}"></div>
+    <div class="col-md-2"><label class="form-label">Орієнтовна вартість, ₴</label><input class="form-control" type="number" step="0.01" min="0" name="cost"></div>
+    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Запланувати</button></div>
+    <div class="col-12"><input class="form-control" name="description" placeholder="Опис робіт (заміна оливи, фільтрів...)"></div>
+  </form>
+</div></div></div>
+
+<div class="card mb-4">
+  <div class="card-header fw-semibold"><i class="bi bi-calendar-check"></i> Прогноз наступного ТО</div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+    <thead><tr><th>Автомобіль</th><th>Останнє ТО</th><th>Наступне (пробіг)</th><th>Залишок, км</th><th>Наступне (дата)</th><th>Залишок, днів</th><th>Стан</th><th></th></tr></thead>
+    <tbody>
+    {% for v, f in forecast %}
+    <tr class="{{ 'table-danger' if f.is_overdue else ('table-warning' if f.is_due) }}">
+      <td><a href="{{ url_for('web.vehicle_detail', vehicle_id=v.id) }}">{{ v.title }}</a></td>
+      <td>{{ v.last_service_date|d }}<div class="small text-muted">{{ v.last_service_mileage|num }} км</div></td>
+      <td>{{ (f.due_mileage|num ~ ' км') if f.due_mileage else '—' }}</td>
+      <td>{{ f.km_left|num if f.km_left is not none else '—' }}</td>
+      <td>{{ f.due_date|d }}</td>
+      <td>{{ f.days_left if f.days_left is not none else '—' }}</td>
+      <td><span class="badge bg-{{ 'danger' if f.is_overdue else ('warning text-dark' if f.is_due else 'success') }}">{{ f.reason }}</span></td>
+      <td class="text-end">{% if f.is_due %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('web.maintenance', vehicle_id=v.id, plan=1) }}">Запланувати</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Журнал ТО</h2>
+  <form class="filters d-flex gap-2">
+    <select class="form-select form-select-sm" name="vehicle_id"><option value="">Усі авто</option>{% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if request.args.vehicle_id == v.id|string }}>{{ v.title }}</option>{% endfor %}</select>
+    <select class="form-select form-select-sm" name="status"><option value="">Усі статуси</option>{% for k, v in MAINTENANCE_STATUS_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if request.args.status == k }}>{{ v }}</option>{% endfor %}</select>
+    <button class="btn btn-sm btn-outline-secondary">Фільтрувати</button>
+  </form>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>#</th><th>Автомобіль</th><th>Вид робіт</th><th>План</th><th>Виконано</th><th>Пробіг</th><th>Вартість</th><th>Статус</th><th></th></tr></thead>
+  <tbody>
+  {% for r in records %}
+  <tr>
+    <td class="text-muted">{{ r.id }}</td>
+    <td>{{ r.vehicle.title }}</td>
+    <td>{{ r.service_type }}{% if r.description %}<div class="small text-muted">{{ r.description }}</div>{% endif %}</td>
+    <td>{{ r.planned_date|d }}</td><td>{{ r.completed_date|d }}</td>
+    <td>{{ (r.mileage|num ~ ' км') if r.mileage else '—' }}</td>
+    <td>{{ r.cost|money }}</td>
+    <td><span class="badge bg-{{ STATUS_BADGES[r.status] }}">{{ MAINTENANCE_STATUS_LABELS[r.status] }}</span></td>
+    <td class="text-end text-nowrap">
+      {% if r.status == 'planned' %}
+        <form class="d-inline" method="post" action="{{ url_for('web.maintenance_start', record_id=r.id) }}"><button class="btn btn-sm btn-warning">Почати</button></form>
+      {% elif r.status == 'in_progress' %}
+        <form class="d-inline-flex gap-1" method="post" action="{{ url_for('web.maintenance_complete', record_id=r.id) }}">
+          <input class="form-control form-control-sm" style="width:110px" type="number" name="mileage" min="{{ r.vehicle.mileage }}" value="{{ r.vehicle.mileage }}" title="Пробіг, км" required>
+          <input class="form-control form-control-sm" style="width:110px" type="number" step="0.01" min="0" name="cost" value="{{ r.cost or '' }}" placeholder="Вартість" title="Вартість, ₴">
+          <button class="btn btn-sm btn-success">Завершити</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="text-center text-muted py-4">Записів ТО немає</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}
