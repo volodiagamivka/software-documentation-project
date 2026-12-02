@@ -30,7 +30,7 @@
       <dt class="col-6">Останнє ТО</dt><dd class="col-6">{{ vehicle.last_service_date|d }} ({{ vehicle.last_service_mileage|num }} км)</dd>
       <dt class="col-6">Наступне за пробігом</dt><dd class="col-6">{{ (forecast.due_mileage|num ~ ' км') if forecast.due_mileage else '—' }}</dd>
       <dt class="col-6">Наступне за датою</dt><dd class="col-6">{{ forecast.due_date|d }}</dd>
-      <dt class="col-6">Статус</dt><dd class="col-6"><span class="badge bg-{{ 'danger' if forecast.is_overdue else ('warning text-dark' if forecast.is_due else 'success') }}">{{ forecast.reason }}</span></dd>
+      <dt class="col-6">Статус</dt><dd class="col-6"><span class="badge text-wrap text-start lh-base bg-{{ 'danger' if forecast.is_overdue else ('warning text-dark' if forecast.is_due else 'success') }}">{{ forecast.reason }}</span></dd>
     </dl></div></div>
   <div class="col-lg-4"><div class="card h-100"><div class="card-header fw-semibold">Страхування</div>
     <ul class="list-group list-group-flush small">
