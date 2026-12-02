@@ -61,24 +61,23 @@ class UserService:
 
     # --- правила ---
     def _apply_role(self, user: User, data: dict) -> None:
+        """Спершу перевіряє дані, і лише потім змінює користувача."""
         role = data.get("role") or user.role or Role.MANAGER.value
         if role not in ROLE_LABELS:
             raise ServiceError("Невідома роль")
-        user.role = role
-        if role != Role.DRIVER.value:
-            user.driver_id = None
-            return
-        try:
-            driver_id = int(data.get("driver_id") or user.driver_id or 0)
-        except ValueError:
-            driver_id = 0
-        driver = self.drivers.get(driver_id) if driver_id else None
-        if driver is None:
-            raise ServiceError("Для ролі «Водій» оберіть картку водія")
-        if driver.user is not None and driver.user is not user:
-            raise ServiceError(f"Водій {driver.full_name} уже має обліковий запис "
-                               f"«{driver.user.username}»")
-        user.driver_id = driver.id
+        driver_id = None
+        if role == Role.DRIVER.value:
+            try:
+                driver_id = int(data.get("driver_id") or user.driver_id or 0)
+            except ValueError:
+                driver_id = 0
+            driver = self.drivers.get(driver_id) if driver_id else None
+            if driver is None:
+                raise ServiceError("Для ролі «Водій» оберіть картку водія")
+            if driver.user is not None and driver.user is not user:
+                raise ServiceError(f"Водій {driver.full_name} уже має обліковий запис "
+                                   f"«{driver.user.username}»")
+        user.role, user.driver_id = role, driver_id
 
     @staticmethod
     def _set_password(user: User, password: str | None, required: bool) -> None:
