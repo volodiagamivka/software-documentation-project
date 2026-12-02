@@ -18,6 +18,7 @@ from app.services.notification_service import NotificationService
 from app.services.report_service import ReportService
 from app.services.settings_service import SettingsService
 from app.services.trip_service import TripService
+from app.services.user_service import UserService
 from app.services.vehicle_service import VehicleService
 
 
@@ -35,6 +36,7 @@ class FleetFacade:
         self.notifications = NotificationService(settings=self.settings,
                                                  maintenance=self.maintenance, bus=bus)
         self.reports = ReportService()
+        self.users = UserService()
 
     def dashboard(self, today: date | None = None) -> dict:
         """Зведені показники для головної сторінки."""
