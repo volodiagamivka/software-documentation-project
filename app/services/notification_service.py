@@ -24,14 +24,15 @@ class NotificationService:
         self.bus = bus or EventBus()
 
     # --- читання ---
-    def list(self, unread_only=False, limit=50) -> list[Notification]:
-        return self.repo.recent(unread_only=unread_only, limit=limit)
+    def list(self, unread_only=False, limit=50, driver_id=None) -> list[Notification]:
+        return self.repo.recent(unread_only=unread_only, limit=limit, driver_id=driver_id)
 
-    def unread_count(self) -> int:
-        return self.repo.unread_count()
+    def unread_count(self, driver_id=None) -> int:
+        return self.repo.unread_count(driver_id)
 
-    def mark_read(self, notification_id: int | None = None) -> None:
-        query = Notification.query.filter(Notification.is_read.is_(False))
+    def mark_read(self, notification_id: int | None = None, driver_id=None) -> None:
+        query = self.repo._scoped(Notification.query, driver_id).filter(
+            Notification.is_read.is_(False))
         if notification_id:
             query = query.filter(Notification.id == notification_id)
         query.update({"is_read": True})

@@ -1,0 +1,37 @@
+{% extends "web/layout.html" %}
+{% block title %}Сповіщення{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Сповіщення {% if unread_notifications %}<span class="badge bg-danger fs-6 align-middle">{{ unread_notifications }} нових</span>{% endif %}</h1>
+  <div class="d-flex gap-2">
+    <div class="btn-group">
+      <a class="btn btn-outline-secondary {{ 'active' if not unread_only }}" href="{{ url_for('web.notifications') }}">Усі</a>
+      <a class="btn btn-outline-secondary {{ 'active' if unread_only }}" href="{{ url_for('web.notifications', unread=1) }}">Непрочитані</a>
+    </div>
+    {% if current_user.role != 'driver' %}
+    <form method="post" action="{{ url_for('web.notifications_check') }}"><button class="btn btn-primary"><i class="bi bi-arrow-clockwise"></i> Перевірити терміни</button></form>
+    {% endif %}
+    {% if unread_notifications %}
+    <form method="post" action="{{ url_for('web.notifications_read_all') }}"><button class="btn btn-outline-primary"><i class="bi bi-check2-all"></i> Позначити всі прочитаними</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="list-group">
+{% for n in items %}
+  {% set link = url_for('web.vehicle_detail', vehicle_id=n.entity_id) if n.entity_type == 'vehicle' and current_user.role != 'driver'
+     else (url_for('web.driver_detail', driver_id=n.entity_id) if n.entity_type == 'driver' and current_user.role != 'driver' else None) %}
+  <div class="list-group-item d-flex gap-3 align-items-start {{ 'bg-body-tertiary' if n.is_read }}">
+    <i class="bi bi-{{ icons.get(n.kind, 'bell') }} fs-4 text-{{ n.level if n.level in ('danger', 'warning') else 'primary' }}"></i>
+    <div class="flex-grow-1">
+      <div class="{{ 'fw-semibold' if not n.is_read else 'text-muted' }}">{% if link %}<a class="text-reset" href="{{ link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}</div>
+      <div class="small text-muted">{{ n.created_at|d }}</div>
+    </div>
+    {% if not n.is_read %}
+    <form method="post" action="{{ url_for('web.notification_read', notification_id=n.id) }}"><button class="btn btn-sm btn-link" title="Позначити прочитаним"><i class="bi bi-check2"></i></button></form>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="list-group-item text-center text-muted py-4">Сповіщень немає</div>
+{% endfor %}
+</div>
+{% endblock %}

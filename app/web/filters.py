@@ -59,8 +59,9 @@ def register(app):
     def inject_globals():
         unread = 0
         if current_user.is_authenticated:
+            from app.auth import notification_scope
             from app.repositories import NotificationRepository
-            unread = NotificationRepository().unread_count()
+            unread = NotificationRepository().unread_count(notification_scope())
         return {
             "VEHICLE_TYPE_LABELS": VEHICLE_TYPE_LABELS,
             "VEHICLE_STATUS_LABELS": STATUS_LABELS,

@@ -3,7 +3,7 @@ from flask import Response, jsonify, request
 
 from app.api import api_bp
 from app.api.helpers import date_arg, dump, payload
-from app.auth import admin_required, any_user_required, staff_required
+from app.auth import admin_required, any_user_required, notification_scope, staff_required
 from app.services import ServiceError
 from app.services.fleet_facade import get_facade
 
@@ -17,7 +17,8 @@ def dashboard():
 @api_bp.get("/notifications")
 @any_user_required
 def list_notifications():
-    items = get_facade().notifications.list(unread_only=request.args.get("unread") == "1")
+    items = get_facade().notifications.list(unread_only=request.args.get("unread") == "1",
+                                            driver_id=notification_scope())
     return jsonify(dump(items))
 
 
@@ -30,14 +31,14 @@ def run_notification_checks():
 @api_bp.post("/notifications/read")
 @any_user_required
 def mark_all_read():
-    get_facade().notifications.mark_read()
+    get_facade().notifications.mark_read(driver_id=notification_scope())
     return jsonify(status="ok")
 
 
 @api_bp.post("/notifications/<int:notification_id>/read")
 @any_user_required
 def mark_read(notification_id):
-    get_facade().notifications.mark_read(notification_id)
+    get_facade().notifications.mark_read(notification_id, driver_id=notification_scope())
     return jsonify(status="ok")
 
 

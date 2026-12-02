@@ -34,3 +34,10 @@ any_user_required = roles_required(Role.MANAGER, Role.DRIVER)
 
 def is_api_request() -> bool:
     return request.path.startswith("/api/")
+
+
+def notification_scope() -> int | None:
+    """Водій бачить лише сповіщення про себе (посвідчення, медогляд)."""
+    if current_user.is_authenticated and current_user.role == Role.DRIVER.value:
+        return current_user.driver_id or -1
+    return None

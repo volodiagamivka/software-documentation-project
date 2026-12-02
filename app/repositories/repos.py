@@ -126,14 +126,23 @@ class InsuranceRepository(BaseRepository[InsurancePolicy]):
 class NotificationRepository(BaseRepository[Notification]):
     model = Notification
 
-    def recent(self, unread_only=False, limit=50) -> list[Notification]:
-        query = Notification.query
+    @staticmethod
+    def _scoped(query, driver_id=None):
+        """driver_id обмежує вибірку сповіщеннями про конкретного водія."""
+        if driver_id is not None:
+            query = query.filter(Notification.entity_type == "driver",
+                                 Notification.entity_id == driver_id)
+        return query
+
+    def recent(self, unread_only=False, limit=50, driver_id=None) -> list[Notification]:
+        query = self._scoped(Notification.query, driver_id)
         if unread_only:
             query = query.filter(Notification.is_read.is_(False))
         return query.order_by(Notification.created_at.desc()).limit(limit).all()
 
-    def unread_count(self) -> int:
-        return Notification.query.filter(Notification.is_read.is_(False)).count()
+    def unread_count(self, driver_id=None) -> int:
+        return self._scoped(Notification.query, driver_id).filter(
+            Notification.is_read.is_(False)).count()
 
     def exists_key(self, key: str) -> bool:
         return Notification.query.filter_by(dedup_key=key).first() is not None
